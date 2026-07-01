@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Affectation Etudiants -> Sujets</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #4b5563;
+      --border: #d1d5db;
+      --primary: #0f766e;
+      --primary-hover: #0d625c;
+      --danger-bg: #fee2e2;
+      --danger-text: #991b1b;
+      --danger-border: #ef4444;
+      --ok: #065f46;
+      --error: #b91c1c;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .rgpd {
+      background: var(--danger-bg);
+      color: var(--danger-text);
+      border: 1px solid var(--danger-border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      font-weight: 600;
+    }
+
+    h1 {
+      margin: 0 0 14px;
+      font-size: 1.6rem;
+    }
+
+    .layout {
+      display: grid;
+      gap: 16px;
+      grid-template-columns: 1fr 1fr;
+      margin-bottom: 16px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 1.05rem;
+    }
+
+    .hint {
+      margin: 0 0 10px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 210px;
+      resize: vertical;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-family: Consolas, Monaco, "Courier New", monospace;
+      font-size: 0.9rem;
+      color: var(--text);
+      background: #fcfdff;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.95rem;
+      cursor: pointer;
+      color: #fff;
+      background: var(--primary);
+    }
+
+    button:hover {
+      background: var(--primary-hover);
+    }
+
+    button.secondary {
+      background: #374151;
+    }
+
+    button.secondary:hover {
+      background: #1f2937;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .status {
+      min-height: 24px;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    .status.ok {
+      color: var(--ok);
+    }
+
+    .status.error {
+      color: var(--error);
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .summary .item {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+
+    .summary .label {
+      display: block;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .summary .value {
+      display: block;
+      margin-top: 2px;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .table-wrap {
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 800px;
+    }
+
+    thead {
+      background: #e5e7eb;
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid #e5e7eb;
+      font-size: 0.92rem;
+      white-space: nowrap;
+    }
+
+    .badge {
+      border-radius: 999px;
+      display: inline-block;
+      padding: 2px 8px;
+      font-size: 0.8rem;
+      background: #d1fae5;
+      color: #065f46;
+      border: 1px solid #6ee7b7;
+    }
+
+    .badge.fallback {
+      background: #ffedd5;
+      color: #9a3412;
+      border: 1px solid #fdba74;
+    }
+
+    @media (max-width: 900px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="rgpd">
+      Rappel RGPD: N'utilisez pas de donnees personnelles reelles dans cet outil. Travaillez uniquement avec des donnees fictives ou anonymisees.
+    </div>
+
+    <h1>Repartition Etudiants -> Sujets</h1>
+
+    <div class="layout">
+      <section class="card">
+        <h2>CSV Etudiants</h2>
+        <p class="hint">Colonnes attendues: ID,Nom,Voeu1,Voeu2,Voeu3,Voeu4</p>
+        <textarea id="studentsCsv"></textarea>
+      </section>
+
+      <section class="card">
+        <h2>CSV Sujets</h2>
+        <p class="hint">Colonnes attendues: ID,Titre,Tuteur,Equipe,Institutions</p>
+        <textarea id="subjectsCsv"></textarea>
+      </section>
+    </div>
+
+    <div class="actions">
+      <button id="runBtn" type="button">Lancer l'affectation</button>
+      <button id="exportBtn" type="button" class="secondary" disabled>Exporter les resultats (CSV)</button>
+    </div>
+
+    <div id="status" class="status"></div>
+
+    <section class="card">
+      <div class="summary" id="summary"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Etudiant ID</th>
+              <th>Nom</th>
+              <th>Sujet ID</th>
+              <th>Titre Sujet</th>
+              <th>Rang obtenu</th>
+            </tr>
+          </thead>
+          <tbody id="resultsBody">
+            <tr>
+              <td colspan="5">Aucun resultat pour le moment.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // Donnees fictives chargees par defaut.
+    const DEFAULT_STUDENTS_CSV = `ID,Nom,Voeu1,Voeu2,Voeu3,Voeu4
+E1,Alice,S1,S2,S3,S4
+E2,Brahim,S1,S3,S2,S4
+E3,Chloe,S2,S1,S3,S4
+E4,Diego,S2,S4,S1,S3`;
+
+    const DEFAULT_SUBJECTS_CSV = `ID,Titre,Tuteur,Equipe,Institutions
+S1,IA appliquee,Tuteur A,Equipe Alpha,Inst X
+S2,Developpement Web,Tuteur B,Equipe Beta,Inst Y
+S3,Analyse de donnees,Tuteur C,Equipe Gamma,Inst Z
+S4,Cybersecurite,Tuteur D,Equipe Delta,Inst W`;
+
+    const studentsCsvEl = document.getElementById("studentsCsv");
+    const subjectsCsvEl = document.getElementById("subjectsCsv");
+    const runBtn = document.getElementById("runBtn");
+    const exportBtn = document.getElementById("exportBtn");
+    const statusEl = document.getElementById("status");
+    const summaryEl = document.getElementById("summary");
+    const resultsBodyEl = document.getElementById("resultsBody");
+
+    let dernierResultat = null;
+
+    studentsCsvEl.value = DEFAULT_STUDENTS_CSV;
+    subjectsCsvEl.value = DEFAULT_SUBJECTS_CSV;
+
+    /**
+     * Retourne la liste ordonnee des voeux d'un etudiant.
+     * Accepte soit etudiant.voeux (tableau), soit voeu1..voeu4.
+     */
+    function extraireVoeux(etudiant) {
+      if (Array.isArray(etudiant.voeux)) {
+        return etudiant.voeux.slice(0, 4);
+      }
+      return [etudiant.voeu1, etudiant.voeu2, etudiant.voeu3, etudiant.voeu4];
+    }
+
+    /**
+     * Verifie la validite minimale des donnees d'entree.
+     * Lance une erreur si le probleme est insoluble selon les regles.
+     */
+    function validerEntrees(etudiants, sujets) {
+      if (!Array.isArray(etudiants) || !Array.isArray(sujets)) {
+        throw new Error("Les entrees doivent etre deux tableaux: etudiants et sujets.");
+      }
+      if (etudiants.length === 0 || sujets.length === 0) {
+        throw new Error("Les tableaux etudiants et sujets ne doivent pas etre vides.");
+      }
+      if (etudiants.length !== sujets.length) {
+        throw new Error(
+          "Nombre d'etudiants different du nombre de sujets: repartition impossible avec couverture totale."
+        );
+      }
+
+      const idsSujets = new Set();
+      for (const s of sujets) {
+        if (!s.id) throw new Error("Chaque sujet doit avoir un id.");
+        if (idsSujets.has(s.id)) throw new Error(`ID sujet duplique: ${s.id}`);
+        idsSujets.add(s.id);
+      }
+
+      const idsEtudiants = new Set();
+      for (const e of etudiants) {
+        if (!e.id) throw new Error("Chaque etudiant doit avoir un id.");
+        if (idsEtudiants.has(e.id)) throw new Error(`ID etudiant duplique: ${e.id}`);
+        idsEtudiants.add(e.id);
+
+        const voeux = extraireVoeux(e);
+        if (voeux.length < 4 || voeux.some((v) => !v)) {
+          throw new Error(`L'etudiant ${e.id} doit avoir 4 voeux renseignes.`);
+        }
+      }
+    }
+
+    /**
+     * Convertit un rang de voeu en points de satisfaction.
+     * Le bareme est:
+     * - voeu 1: 100
+     * - voeu 2: 75
+     * - voeu 3: 50
+     * - voeu 4: 25
+     * - hors voeux: 0
+     */
+    function pointsPourRang(rangVoeu) {
+      if (rangVoeu === 1) return 100;
+      if (rangVoeu === 2) return 75;
+      if (rangVoeu === 3) return 50;
+      if (rangVoeu === 4) return 25;
+      return 0;
+    }
+
+    /**
+     * Calcule le score global de satisfaction en pourcentage.
+     */
+    function calculerScoreGlobal(affectations) {
+      const total = affectations.reduce((somme, a) => somme + pointsPourRang(a.rangVoeu), 0);
+      const max = affectations.length * 100;
+      return Number(((total / max) * 100).toFixed(2));
+    }
+
+    /**
+     * Affecte les etudiants aux sujets selon un algorithme glouton:
+     * 1) Parcours des etudiants dans l'ordre de la liste.
+     * 2) Chaque etudiant prend son premier voeu encore libre.
+     * 3) En fin de parcours, les etudiants non affectes recoivent les sujets non couverts.
+     */
+    function affecterEtudiants(etudiants, sujets) {
+      validerEntrees(etudiants, sujets);
+
+      const sujetParId = new Map(sujets.map((s) => [s.id, s]));
+      const sujetsOccupes = new Set();
+      const affectations = [];
+      const etudiantsSansAffectation = [];
+
+      for (const etudiant of etudiants) {
+        const voeux = extraireVoeux(etudiant);
+
+        let sujetTrouve = null;
+        let rangTrouve = null;
+
+        for (let i = 0; i < voeux.length; i++) {
+          const idVoeu = voeux[i];
+          if (!idVoeu) continue;
+          if (!sujetParId.has(idVoeu)) continue;
+          if (sujetsOccupes.has(idVoeu)) continue;
+
+          sujetTrouve = sujetParId.get(idVoeu);
+          rangTrouve = i + 1;
+          break;
+        }
+
+        if (sujetTrouve) {
+          sujetsOccupes.add(sujetTrouve.id);
+          affectations.push({
+            etudiantId: etudiant.id,
+            etudiantNom: etudiant.nom,
+            sujetId: sujetTrouve.id,
+            sujetTitre: sujetTrouve.titre,
+            rangVoeu: rangTrouve,
+            libelleRang: `voeu ${rangTrouve}`,
+          });
+        } else {
+          etudiantsSansAffectation.push(etudiant);
+        }
+      }
+
+      const sujetsNonCouverts = sujets.filter((s) => !sujetsOccupes.has(s.id));
+      for (let i = 0; i < etudiantsSansAffectation.length; i++) {
+        const etudiant = etudiantsSansAffectation[i];
+        const sujetRestant = sujetsNonCouverts[i];
+        if (!sujetRestant) break;
+
+        sujetsOccupes.add(sujetRestant.id);
+        affectations.push({
+          etudiantId: etudiant.id,
+          etudiantNom: etudiant.nom,
+          sujetId: sujetRestant.id,
+          sujetTitre: sujetRestant.titre,
+          rangVoeu: null,
+          libelleRang: "hors voeux",
+        });
+      }
+
+      if (sujetsOccupes.size !== sujets.length || affectations.length !== etudiants.length) {
+        throw new Error("Echec de couverture totale: impossible d'affecter tous les sujets.");
+      }
+
+      const statistiques = { voeu1: 0, voeu2: 0, voeu3: 0, voeu4: 0, horsVoeux: 0 };
+      for (const a of affectations) {
+        if (a.rangVoeu === 1) statistiques.voeu1++;
+        else if (a.rangVoeu === 2) statistiques.voeu2++;
+        else if (a.rangVoeu === 3) statistiques.voeu3++;
+        else if (a.rangVoeu === 4) statistiques.voeu4++;
+        else statistiques.horsVoeux++;
+      }
+
+      return {
+        affectations,
+        scoreSatisfactionGlobal: calculerScoreGlobal(affectations),
+        statistiques,
+      };
+    }
+
+    /**
+     * Parse un texte CSV en tableau d'objets.
+     * Gere virgule ou point-virgule comme separateur.
+     */
+    function parserCsvTexte(texte) {
+      const lignes = texte
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean);
+
+      if (lignes.length < 2) {
+        throw new Error("Le CSV doit contenir un en-tete et au moins une ligne de donnees.");
+      }
+
+      const separateur = lignes[0].includes(";") ? ";" : ",";
+      const entetes = lignes[0].split(separateur).map((h) => h.trim());
+
+      const resultat = [];
+      for (let i = 1; i < lignes.length; i++) {
+        const valeurs = lignes[i].split(separateur).map((v) => v.trim());
+        if (valeurs.length !== entetes.length) {
+          throw new Error(`Ligne ${i + 1} invalide: nombre de colonnes incoherent.`);
+        }
+
+        const objet = {};
+        for (let c = 0; c < entetes.length; c++) {
+          objet[entetes[c]] = valeurs[c];
+        }
+        resultat.push(objet);
+      }
+
+      return resultat;
+    }
+
+    /**
+     * Transforme les lignes CSV etudiants en structure interne normalisee.
+     */
+    function normaliserEtudiants(lignes) {
+      return lignes.map((r) => ({
+        id: r.ID,
+        nom: r.Nom,
+        voeu1: r.Voeu1,
+        voeu2: r.Voeu2,
+        voeu3: r.Voeu3,
+        voeu4: r.Voeu4,
+      }));
+    }
+
+    /**
+     * Transforme les lignes CSV sujets en structure interne normalisee.
+     */
+    function normaliserSujets(lignes) {
+      return lignes.map((r) => ({
+        id: r.ID,
+        titre: r.Titre,
+        tuteur: r.Tuteur,
+        equipe: r.Equipe,
+        institutions: r.Institutions,
+      }));
+    }
+
+    /**
+     * Convertit les resultats en CSV pour export utilisateur.
+     */
+    function resultatsVersCsv(resultat) {
+      const entete = [
+        "EtudiantID",
+        "Nom",
+        "SujetID",
+        "TitreSujet",
+        "RangObtenu",
+        "ScoreGlobalPourcent",
+      ];
+
+      const lignes = [entete.join(",")];
+      for (const a of resultat.affectations) {
+        lignes.push([
+          a.etudiantId,
+          a.etudiantNom,
+          a.sujetId,
+          a.sujetTitre,
+          a.libelleRang,
+          resultat.scoreSatisfactionGlobal.toFixed(2),
+        ].map(echapperChampCsv).join(","));
+      }
+
+      return lignes.join("\n");
+    }
+
+    /**
+     * Echappe un champ CSV (guillemets et virgules).
+     */
+    function echapperChampCsv(valeur) {
+      const texte = String(valeur ?? "");
+      if (/[",\n]/.test(texte)) {
+        return `"${texte.replace(/"/g, '""')}"`;
+      }
+      return texte;
+    }
+
+    /**
+     * Affiche les informations synthetiques (score et compteurs).
+     */
+    function afficherResume(resultat) {
+      const s = resultat.statistiques;
+      summaryEl.innerHTML = `
+        <div class="item"><span class="label">Score satisfaction</span><span class="value">${resultat.scoreSatisfactionGlobal.toFixed(2)}%</span></div>
+        <div class="item"><span class="label">Voeu 1</span><span class="value">${s.voeu1}</span></div>
+        <div class="item"><span class="label">Voeu 2</span><span class="value">${s.voeu2}</span></div>
+        <div class="item"><span class="label">Voeu 3</span><span class="value">${s.voeu3}</span></div>
+        <div class="item"><span class="label">Voeu 4</span><span class="value">${s.voeu4}</span></div>
+        <div class="item"><span class="label">Hors voeux</span><span class="value">${s.horsVoeux}</span></div>
+      `;
+    }
+
+    /**
+     * Affiche le tableau de resultat etudiant -> sujet.
+     */
+    function afficherTableau(resultat) {
+      const lignes = resultat.affectations
+        .map((a) => {
+          const fallback = a.rangVoeu === null;
+          const badgeClass = fallback ? "badge fallback" : "badge";
+          return `
+            <tr>
+              <td>${a.etudiantId}</td>
+              <td>${a.etudiantNom}</td>
+              <td>${a.sujetId}</td>
+              <td>${a.sujetTitre}</td>
+              <td><span class="${badgeClass}">${a.libelleRang}</span></td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      resultsBodyEl.innerHTML = lignes;
+    }
+
+    /**
+     * Met a jour la zone de statut (succes ou erreur).
+     */
+    function afficherStatut(message, estErreur) {
+      statusEl.textContent = message;
+      statusEl.className = estErreur ? "status error" : "status ok";
+    }
+
+    /**
+     * Telecharge un contenu CSV en fichier local.
+     */
+    function telechargerCsv(nomFichier, contenu) {
+      const blob = new Blob([contenu], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const lien = document.createElement("a");
+      lien.href = url;
+      lien.download = nomFichier;
+      document.body.appendChild(lien);
+      lien.click();
+      document.body.removeChild(lien);
+      URL.revokeObjectURL(url);
+    }
+
+    runBtn.addEventListener("click", () => {
+      try {
+        const lignesEtudiants = parserCsvTexte(studentsCsvEl.value);
+        const lignesSujets = parserCsvTexte(subjectsCsvEl.value);
+
+        const etudiants = normaliserEtudiants(lignesEtudiants);
+        const sujets = normaliserSujets(lignesSujets);
+
+        const resultat = affecterEtudiants(etudiants, sujets);
+        dernierResultat = resultat;
+
+        afficherTableau(resultat);
+        afficherResume(resultat);
+        afficherStatut("Affectation terminee avec succes.", false);
+        exportBtn.disabled = false;
+      } catch (erreur) {
+        dernierResultat = null;
+        exportBtn.disabled = true;
+        resultsBodyEl.innerHTML = "<tr><td colspan=\"5\">Aucun resultat (erreur).</td></tr>";
+        summaryEl.innerHTML = "";
+        afficherStatut(erreur.message || "Erreur inconnue.", true);
+      }
+    });
+
+    exportBtn.addEventListener("click", () => {
+      if (!dernierResultat) return;
+      const csv = resultatsVersCsv(dernierResultat);
+      telechargerCsv("resultats_affectation.csv", csv);
+    });
+  </script>
+</body>
+</html>
